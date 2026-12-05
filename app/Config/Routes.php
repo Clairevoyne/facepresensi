@@ -13,3 +13,7 @@ $routes->post('logout', 'Auth::logout');
 
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
 $routes->get('uji-wajah', 'UjiWajah::index', ['filter' => 'auth']);
+$routes->get('wajah/daftar', 'Wajah::daftar', ['filter' => 'auth:mahasiswa']);
+$routes->post('wajah/daftar', 'Wajah::simpan', ['filter' => 'auth:mahasiswa']);
+$routes->get('admin/wajah', 'AdminWajah::index', ['filter' => 'auth:admin']);
+$routes->post('admin/wajah/(:num)/(setujui|tolak)', 'AdminWajah::proses/$1/$2', ['filter' => 'auth:admin']);

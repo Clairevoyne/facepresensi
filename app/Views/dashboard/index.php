@@ -25,12 +25,12 @@
     <div class="row g-3">
         <?php if ($user['role'] === 'admin'): ?>
             <div class="col-md-4"><div class="card"><div class="card-body">Master data (segera hadir)</div></div></div>
-            <div class="col-md-4"><div class="card"><div class="card-body">Persetujuan wajah (segera hadir)</div></div></div>
+            <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('admin/wajah') ?>"><div class="card-body">Persetujuan wajah</div></a></div>
         <?php elseif (in_array($user['role'], ['dosen', 'kaprodi'], true)): ?>
             <div class="col-md-4"><div class="card"><div class="card-body">Sesi presensi (segera hadir)</div></div></div>
             <div class="col-md-4"><div class="card"><div class="card-body">Rekap kehadiran (segera hadir)</div></div></div>
         <?php else: ?>
-            <div class="col-md-4"><div class="card"><div class="card-body">Daftar wajah (segera hadir)</div></div></div>
+            <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('wajah/daftar') ?>"><div class="card-body">Daftar wajah</div></a></div>
             <div class="col-md-4"><div class="card"><div class="card-body">Presensi (segera hadir)</div></div></div>
         <?php endif; ?>
     </div>
