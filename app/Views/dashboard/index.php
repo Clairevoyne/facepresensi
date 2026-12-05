@@ -24,7 +24,7 @@
 
     <div class="row g-3">
         <?php if ($user['role'] === 'admin'): ?>
-            <div class="col-md-4"><div class="card"><div class="card-body">Master data (segera hadir)</div></div></div>
+            <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('master') ?>"><div class="card-body">Master data</div></a></div>
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('admin/wajah') ?>"><div class="card-body">Persetujuan wajah</div></a></div>
         <?php elseif ($user['role'] === 'dosen'): ?>
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('sesi') ?>"><div class="card-body">Sesi presensi</div></a></div>

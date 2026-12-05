@@ -16,6 +16,19 @@ $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
 // Halaman uji coba kamera (sementara)
 $routes->get('uji-wajah', 'UjiWajah::index', ['filter' => 'auth']);
 
+// F02 - master data (admin)
+$routes->group('master', ['filter' => 'auth:admin'], static function ($routes) {
+    $routes->get('/', 'Master::index');
+    $routes->get('mahasiswa/impor', 'Master::imporForm');
+    $routes->post('mahasiswa/impor', 'Master::impor');
+    $routes->get('mahasiswa/contoh', 'Master::contoh');
+    $routes->get('(:segment)', 'Master::daftar/$1');
+    $routes->get('(:segment)/baru', 'Master::form/$1');
+    $routes->get('(:segment)/(:num)/ubah', 'Master::form/$1/$2');
+    $routes->post('(:segment)/simpan', 'Master::simpan/$1');
+    $routes->post('(:segment)/(:num)/hapus', 'Master::hapus/$1/$2');
+});
+
 // F03 - pendaftaran wajah
 $routes->get('wajah/daftar', 'Wajah::daftar', ['filter' => 'auth:mahasiswa']);
 $routes->post('wajah/hapus', 'Wajah::hapus', ['filter' => 'auth:mahasiswa']);
