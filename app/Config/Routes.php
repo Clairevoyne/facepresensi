@@ -7,13 +7,35 @@ use CodeIgniter\Router\RouteCollection;
  */
 $routes->get('/', static fn () => redirect()->to('/login'));
 
+// F01 - autentikasi
 $routes->get('login', 'Auth::login');
 $routes->post('login', 'Auth::attempt');
 $routes->post('logout', 'Auth::logout');
-
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
+
+// Halaman uji coba kamera (sementara)
 $routes->get('uji-wajah', 'UjiWajah::index', ['filter' => 'auth']);
+
+// F03 - pendaftaran wajah
 $routes->get('wajah/daftar', 'Wajah::daftar', ['filter' => 'auth:mahasiswa']);
-$routes->post('wajah/daftar', 'Wajah::simpan', ['filter' => 'auth:mahasiswa']);
+$routes->post('wajah/hapus', 'Wajah::hapus', ['filter' => 'auth:mahasiswa']);
 $routes->get('admin/wajah', 'AdminWajah::index', ['filter' => 'auth:admin']);
 $routes->post('admin/wajah/(:num)/(setujui|tolak)', 'AdminWajah::proses/$1/$2', ['filter' => 'auth:admin']);
+
+// F04 - sesi presensi (dosen)
+$routes->get('sesi', 'Sesi::index', ['filter' => 'auth:dosen']);
+$routes->post('sesi/buka', 'Sesi::buka', ['filter' => 'auth:dosen']);
+$routes->get('sesi/(:num)', 'Sesi::layar/$1', ['filter' => 'auth:dosen']);
+$routes->post('sesi/(:num)/tutup', 'Sesi::tutup/$1', ['filter' => 'auth:dosen']);
+
+// F05 - halaman presensi (mahasiswa)
+$routes->get('presensi', 'Presensi::index', ['filter' => 'auth:mahasiswa']);
+
+// REST API
+$routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
+    $routes->post('wajah/daftar', 'Wajah::daftar', ['filter' => 'auth:mahasiswa']);
+    $routes->get('sesi/aktif', 'Sesi::aktif', ['filter' => 'auth:mahasiswa']);
+    $routes->get('sesi/(:num)/kode', 'Sesi::kode/$1', ['filter' => 'auth:dosen']);
+    $routes->get('sesi/(:num)/rekap', 'Sesi::rekap/$1', ['filter' => 'auth:dosen']);
+    $routes->post('presensi', 'Presensi::kirim', ['filter' => 'auth:mahasiswa']);
+});

@@ -17,24 +17,32 @@
     <h4 class="mt-2">Pendaftaran wajah</h4>
     <p class="text-muted"><?= esc($mhs['nama']) ?> (<?= esc($mhs['nim']) ?>)</p>
 
-    <?php if ($rec): ?>
-        <?php $warna = ['menunggu' => 'warning', 'disetujui' => 'success', 'ditolak' => 'danger'][$rec['status']]; ?>
-        <div class="alert alert-<?= $warna ?> py-2">
-            Status pendaftaran terakhir: <strong><?= esc($rec['status']) ?></strong>
-            (<?= esc($rec['tgl_daftar']) ?>)
-        </div>
+    <?php if (session()->getFlashdata('ok')): ?>
+        <div class="alert alert-success py-2"><?= esc(session()->getFlashdata('ok')) ?></div>
     <?php endif; ?>
 
-    <?php if ($rec && $rec['status'] === 'disetujui'): ?>
-        <p>Wajah Anda sudah terdaftar dan disetujui. Tidak perlu mendaftar ulang.</p>
-    <?php else: ?>
+    <?php if ($rec): ?>
+        <?php $warna = ['menunggu' => 'warning', 'disetujui' => 'success', 'ditolak' => 'danger'][$rec['status']]; ?>
+        <div class="alert alert-<?= $warna ?> py-2 d-flex justify-content-between align-items-center">
+            <span>Status pendaftaran: <strong><?= esc($rec['status']) ?></strong> (<?= esc($rec['tgl_daftar']) ?>)</span>
+            <form method="post" action="<?= site_url('wajah/hapus') ?>" class="m-0"
+                  onsubmit="return confirm('Hapus semua data wajah Anda? Anda perlu mendaftar ulang untuk presensi wajah.');">
+                <?= csrf_field() ?>
+                <button class="btn btn-sm btn-outline-danger">Hapus data wajah saya</button>
+            </form>
+        </div>
+        <?php if ($rec['status'] === 'disetujui'): ?>
+            <p class="small text-muted">Anda dapat mendaftar ulang di bawah. Data lama tetap dipakai sampai pendaftaran baru disetujui admin.</p>
+        <?php endif; ?>
+    <?php endif; ?>
 
     <div class="card mb-3"><div class="card-body">
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="consent">
             <label class="form-check-label" for="consent">
                 Saya menyetujui data wajah saya (berupa 128 angka penanda, bukan foto)
-                disimpan dan dipakai hanya untuk presensi perkuliahan.
+                disimpan dan dipakai hanya untuk presensi perkuliahan. Saya tahu dapat
+                menghapusnya kapan saja, dan dapat meminta presensi manual ke dosen bila menolak.
             </label>
         </div>
     </div></div>
@@ -54,10 +62,8 @@
         <button id="btnUlang" class="btn btn-outline-secondary" disabled>Ulangi</button>
         <button id="btnKirim" class="btn btn-success" disabled>Kirim pendaftaran</button>
     </div>
-    <?php endif; ?>
 </div>
 
-<?php if (! ($rec && $rec['status'] === 'disetujui')): ?>
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
 <script>
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
@@ -107,7 +113,7 @@ async function mulai() {
 
     try {
         video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360, facingMode: 'user' } });
-    } catch (e) { setStatus('Kamera tidak bisa dibuka: ' + e.name, 'danger'); return; }
+    } catch (e) { setStatus('Kamera tidak bisa dibuka: ' + e.name + ' (butuh HTTPS atau localhost)', 'danger'); return; }
 
     video.addEventListener('play', () => {
         kameraSiap = true;
@@ -119,17 +125,20 @@ async function mulai() {
 
 async function gambarKotak() {
     const ctx = overlay.getContext('2d');
-    const d = await faceapi.detectSingleFace(video, opsi);
+    const semua = await faceapi.detectAllFaces(video, opsi);
     ctx.clearRect(0, 0, overlay.width, overlay.height);
-    if (d) { ctx.strokeStyle = '#198754'; ctx.lineWidth = 3; const b = d.box; ctx.strokeRect(b.x, b.y, b.width, b.height); }
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = semua.length === 1 ? '#198754' : '#dc3545';   // hijau = pas satu wajah
+    semua.forEach(d => ctx.strokeRect(d.box.x, d.box.y, d.box.width, d.box.height));
     requestAnimationFrame(gambarKotak);
 }
 
 btnAmbil.addEventListener('click', async () => {
     btnAmbil.disabled = true;
-    const hasil = await faceapi.detectSingleFace(video, opsi).withFaceLandmarks().withFaceDescriptor();
-    if (!hasil) { setStatus('Wajah tidak terdeteksi. Hadap kamera, pastikan cahaya cukup.', 'warning'); perbarui(); return; }
-    sampel.push(Array.from(hasil.descriptor));
+    const hasil = await faceapi.detectAllFaces(video, opsi).withFaceLandmarks().withFaceDescriptors();
+    if (hasil.length === 0) { setStatus('Wajah tidak terdeteksi. Hadap kamera, pastikan cahaya cukup.', 'warning'); perbarui(); return; }
+    if (hasil.length > 1)  { setStatus('Terdeteksi ' + hasil.length + ' wajah. Harus hanya satu wajah di kamera.', 'warning'); perbarui(); return; }
+    sampel.push(Array.from(hasil[0].descriptor));
     setStatus('Sampel ' + sampel.length + ' dari ' + TARGET + ' tersimpan.', 'success');
     perbarui();
 });
@@ -140,7 +149,7 @@ consent.addEventListener('change', perbarui);
 btnKirim.addEventListener('click', async () => {
     btnKirim.disabled = true;
     try {
-        const res = await fetch('<?= site_url('wajah/daftar') ?>', {
+        const res = await fetch('<?= site_url('api/wajah/daftar') ?>', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify({ consent: consent.checked, descriptors: sampel }),
@@ -155,6 +164,5 @@ btnKirim.addEventListener('click', async () => {
 perbarui();
 mulai();
 </script>
-<?php endif; ?>
 </body>
 </html>

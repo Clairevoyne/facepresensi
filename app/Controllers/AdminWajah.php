@@ -2,7 +2,7 @@
 
 namespace App\Controllers;
 
-/** F03 - Admin menyetujui atau menolak pendaftaran wajah mahasiswa. */
+/** Admin menyetujui atau menolak pendaftaran wajah mahasiswa. */
 class AdminWajah extends BaseController
 {
     public function index()
@@ -20,8 +20,20 @@ class AdminWajah extends BaseController
 
     public function proses(int $id, string $aksi)
     {
+        $db  = db_connect();
+        $rec = $db->table('wajah_mahasiswa')->where('id', $id)->get()->getRowArray();
+        if (! $rec) {
+            return redirect()->to('/admin/wajah');
+        }
+
         $status = $aksi === 'setujui' ? 'disetujui' : 'ditolak';
-        db_connect()->table('wajah_mahasiswa')->where('id', $id)->update(['status' => $status]);
+        $db->table('wajah_mahasiswa')->where('id', $id)->update(['status' => $status]);
+
+        // Pendaftaran baru disetujui -> data wajah lama milik mahasiswa itu dihapus
+        if ($status === 'disetujui') {
+            $db->table('wajah_mahasiswa')
+                ->where('mahasiswa_id', $rec['mahasiswa_id'])->where('id !=', $id)->delete();
+        }
 
         return redirect()->to('/admin/wajah')->with('ok', 'Status diubah menjadi ' . $status . '.');
     }
