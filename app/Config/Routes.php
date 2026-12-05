@@ -12,3 +12,4 @@ $routes->post('login', 'Auth::attempt');
 $routes->post('logout', 'Auth::logout');
 
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
+$routes->get('uji-wajah', 'UjiWajah::index', ['filter' => 'auth']);
