@@ -18,6 +18,13 @@
         &middot; status: <span id="statusSesi" class="fw-semibold"><?= esc($sesi['status']) ?></span>
     </p>
 
+    <?php if (session()->getFlashdata('ok')): ?>
+        <div class="alert alert-success py-2"><?= esc(session()->getFlashdata('ok')) ?></div>
+    <?php endif; ?>
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-danger py-2"><?= esc(session()->getFlashdata('error')) ?></div>
+    <?php endif; ?>
+
     <div id="panelKode" class="card text-center mb-3 <?= $sesi['status'] === 'terbuka' ? '' : 'd-none' ?>">
         <div class="card-body">
             <div class="text-muted">Kode sesi (berganti tiap 60 detik)</div>
@@ -33,19 +40,50 @@
     </div>
 
     <?php if ($sesi['status'] !== 'terbuka'): ?>
-        <div class="alert alert-secondary">Sesi sudah ditutup. Mahasiswa yang belum presensi tercatat Alpa.</div>
+        <div class="alert alert-secondary">Sesi sudah ditutup. Mahasiswa yang belum presensi tercatat Alpa. Status masih bisa dikoreksi manual di tabel bawah.</div>
     <?php endif; ?>
 
     <div class="d-flex gap-2 flex-wrap mb-2" id="ringkasan"></div>
 
     <div class="table-responsive">
-    <table class="table table-sm table-bordered bg-white">
-        <thead class="table-light"><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Waktu</th><th>Metode</th></tr></thead>
-        <tbody id="daftar"><tr><td colspan="5" class="text-center text-muted">Memuat...</td></tr></tbody>
+    <table class="table table-sm table-bordered bg-white align-middle">
+        <thead class="table-light"><tr><th>NIM</th><th>Nama</th><th>Status</th><th>Waktu</th><th>Metode</th><th>Koreksi</th></tr></thead>
+        <tbody id="daftar"><tr><td colspan="6" class="text-center text-muted">Memuat...</td></tr></tbody>
     </table>
     </div>
 </div>
 
+<!-- Modal koreksi manual (F06) -->
+<div class="modal fade" id="modalKoreksi" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" action="<?= site_url('sesi/' . (int) $sesi['id'] . '/koreksi') ?>" class="modal-content">
+            <?= csrf_field() ?>
+            <input type="hidden" name="mahasiswa_id" id="kMid">
+            <div class="modal-header"><h6 class="modal-title">Koreksi status: <span id="kNama"></span></h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="kStatus">Status baru</label>
+                    <select class="form-select" id="kStatus" name="status" required>
+                        <?php foreach (['Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa'] as $s): ?>
+                            <option value="<?= $s ?>"><?= $s ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label" for="kAlasan">Alasan (wajib, tercatat di log)</label>
+                    <input class="form-control" id="kAlasan" name="alasan" maxlength="255" required placeholder="Contoh: kamera rusak, hadir di kelas">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button class="btn btn-primary">Simpan koreksi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 const ID = <?= (int) $sesi['id'] ?>;
 let terbuka = <?= $sesi['status'] === 'terbuka' ? 'true' : 'false' ?>;
@@ -80,11 +118,24 @@ async function ambilRekap() {
         .map(([k, v]) => `<span class="badge text-bg-${warna[k]} fs-6">${k}: ${v}</span>`).join('');
     document.getElementById('daftar').innerHTML = d.daftar.map(x => {
         const st = x.status ?? 'Belum';
+        const info = x.alasan_koreksi ? `<div class="small text-muted">${esc(x.alasan_koreksi)}</div>` : '';
         return `<tr><td>${esc(x.nim)}</td><td>${esc(x.nama)}</td>
-            <td><span class="badge text-bg-${warna[st]}">${st}</span></td>
-            <td>${esc(x.waktu ?? '-')}</td><td>${esc(x.metode ?? '-')}</td></tr>`;
+            <td><span class="badge text-bg-${warna[st]}">${st}</span>${info}</td>
+            <td>${esc(x.waktu ?? '-')}</td><td>${esc(x.metode ?? '-')}</td>
+            <td><button type="button" class="btn btn-sm btn-outline-secondary" data-mid="${x.mid}" data-nama="${esc(x.nama)}" data-status="${st}">Koreksi</button></td></tr>`;
     }).join('');
 }
+
+// Tombol Koreksi (tabel dirender ulang tiap 4 detik, jadi pakai delegasi event)
+document.getElementById('daftar').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mid]');
+    if (!b) return;
+    document.getElementById('kMid').value = b.dataset.mid;
+    document.getElementById('kNama').textContent = b.dataset.nama;
+    document.getElementById('kStatus').value = b.dataset.status === 'Belum' ? 'Hadir' : b.dataset.status;
+    document.getElementById('kAlasan').value = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalKoreksi')).show();
+});
 
 ambilKode();
 ambilRekap();

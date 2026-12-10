@@ -63,7 +63,7 @@ class Sesi extends BaseController
         }
 
         $rows = $db->query(
-            "SELECT m.nim, m.nama, p.status, p.waktu, p.metode
+            "SELECT m.id AS mid, m.nim, m.nama, p.status, p.waktu, p.metode, p.alasan_koreksi
              FROM mahasiswa m
              LEFT JOIN presensi p ON p.mahasiswa_id = m.id AND p.sesi_id = ?
              WHERE m.kelas_id = ?

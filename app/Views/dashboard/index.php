@@ -28,12 +28,14 @@
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('admin/wajah') ?>"><div class="card-body">Persetujuan wajah</div></a></div>
         <?php elseif ($user['role'] === 'dosen'): ?>
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('sesi') ?>"><div class="card-body">Sesi presensi</div></a></div>
+            <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('izin') ?>"><div class="card-body">Pengajuan izin / sakit</div></a></div>
             <div class="col-md-4"><div class="card"><div class="card-body">Rekap kehadiran (segera hadir)</div></div></div>
         <?php elseif ($user['role'] === 'kaprodi'): ?>
             <div class="col-md-4"><div class="card"><div class="card-body">Laporan prodi (segera hadir)</div></div></div>
         <?php else: ?>
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('wajah/daftar') ?>"><div class="card-body">Daftar wajah</div></a></div>
             <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('presensi') ?>"><div class="card-body">Presensi</div></a></div>
+            <div class="col-md-4"><a class="card text-decoration-none" href="<?= site_url('izin/saya') ?>"><div class="card-body">Izin / sakit</div></a></div>
         <?php endif; ?>
     </div>
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\PresensiService;
 use App\Libraries\SesiService;
 
 /** F04 - Dosen membuka/menutup sesi presensi dan menampilkan kode sesi. */
@@ -102,6 +103,37 @@ class Sesi extends BaseController
             SesiService::tutup($db, $sesi, date('Y-m-d H:i:s'));
         }
         return redirect()->to('/sesi/' . $id);
+    }
+
+    /** F06 - Koreksi status manual oleh dosen; wajib beralasan dan tercatat di log_koreksi. */
+    public function koreksi(int $id)
+    {
+        $db   = db_connect();
+        $sesi = $this->milik($id);
+        if (! $sesi) {
+            return redirect()->to('/sesi')->with('error', 'Sesi tidak ditemukan.');
+        }
+
+        $mid    = (int) $this->request->getPost('mahasiswa_id');
+        $status = (string) $this->request->getPost('status');
+        $alasan = trim((string) $this->request->getPost('alasan'));
+
+        if (! in_array($status, PresensiService::STATUS, true)) {
+            return redirect()->to('/sesi/' . $id)->with('error', 'Status tidak valid.');
+        }
+        if ($alasan === '' || mb_strlen($alasan) > 255) {
+            return redirect()->to('/sesi/' . $id)->with('error', 'Alasan koreksi wajib diisi (maksimal 255 karakter).');
+        }
+
+        $mhs = $db->table('mahasiswa')->where('id', $mid)->where('kelas_id', $sesi['kelas_id'])->get()->getRowArray();
+        if (! $mhs) {
+            return redirect()->to('/sesi/' . $id)->with('error', 'Mahasiswa tidak ada di kelas ini.');
+        }
+
+        $user = session()->get('user');
+        PresensiService::setStatus($db, $id, $mid, $status, $alasan, (int) $user['id']);
+
+        return redirect()->to('/sesi/' . $id)->with('ok', 'Status ' . $mhs['nama'] . ' diubah menjadi ' . $status . '.');
     }
 
     private function milik(int $id): ?array

@@ -40,6 +40,14 @@ $routes->get('sesi', 'Sesi::index', ['filter' => 'auth:dosen']);
 $routes->post('sesi/buka', 'Sesi::buka', ['filter' => 'auth:dosen']);
 $routes->get('sesi/(:num)', 'Sesi::layar/$1', ['filter' => 'auth:dosen']);
 $routes->post('sesi/(:num)/tutup', 'Sesi::tutup/$1', ['filter' => 'auth:dosen']);
+$routes->post('sesi/(:num)/koreksi', 'Sesi::koreksi/$1', ['filter' => 'auth:dosen']);   // F06
+
+// F07 - izin / sakit
+$routes->get('izin/saya', 'Izin::saya', ['filter' => 'auth:mahasiswa']);
+$routes->post('izin/ajukan', 'Izin::ajukan', ['filter' => 'auth:mahasiswa']);
+$routes->get('izin', 'Izin::kelola', ['filter' => 'auth:dosen']);
+$routes->post('izin/(:num)/(setujui|tolak)', 'Izin::proses/$1/$2', ['filter' => 'auth:dosen']);
+$routes->get('izin/bukti/(:num)', 'Izin::bukti/$1', ['filter' => 'auth:admin,dosen,mahasiswa']);
 
 // F05 - halaman presensi (mahasiswa)
 $routes->get('presensi', 'Presensi::index', ['filter' => 'auth:mahasiswa']);
