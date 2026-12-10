@@ -70,4 +70,5 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('sesi/(:num)/kode', 'Sesi::kode/$1', ['filter' => 'auth:dosen']);
     $routes->get('sesi/(:num)/rekap', 'Sesi::rekap/$1', ['filter' => 'auth:dosen']);
     $routes->post('presensi', 'Presensi::kirim', ['filter' => 'auth:mahasiswa']);
+    $routes->get('liveness/tantangan', 'Liveness::tantangan', ['filter' => 'auth:mahasiswa']);   // P1
 });

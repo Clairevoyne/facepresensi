@@ -24,13 +24,15 @@
             <input id="kode" class="form-control form-control-lg text-center" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000 000">
         </div>
 
+        <div id="tantangan" class="alert alert-primary fs-5 text-center d-none"></div>
         <div id="status" class="alert alert-secondary py-2">Memuat model... (butuh internet, 10-30 detik)</div>
 
         <div id="wrap">
             <video id="video" autoplay muted playsinline width="480" height="360"></video>
             <canvas id="overlay" width="480" height="360"></canvas>
         </div>
-        <p class="small text-muted mt-2">Hadap lurus ke kamera, pastikan cahaya cukup dan hanya ada satu wajah. Kotak hijau = siap.</p>
+        <p class="small text-muted mt-2">Hadap lurus ke kamera, pastikan cahaya cukup dan hanya ada satu wajah. Kotak hijau = siap.
+            Setelah menekan tombol, ikuti perintah di layar (berkedip atau menoleh) untuk membuktikan Anda orang sungguhan.</p>
 
         <button id="btnKirim" class="btn btn-primary btn-lg w-100" disabled>Presensi sekarang</button>
     </div>
@@ -39,20 +41,29 @@
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
 <script>
 const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+const DURASI_TANTANGAN_MS = 5000;
 let csrf = '<?= csrf_hash() ?>';
-let sesiId = null, modelSiap = false, kameraSiap = false, selesai = false;
+let sesiId = null, modelSiap = false, kameraSiap = false, selesai = false, sibuk = false;
 
 const info = document.getElementById('info');
 const form = document.getElementById('form');
 const video = document.getElementById('video');
 const overlay = document.getElementById('overlay');
 const statusEl = document.getElementById('status');
+const tantanganEl = document.getElementById('tantangan');
 const kodeEl = document.getElementById('kode');
 const btn = document.getElementById('btnKirim');
 const opsi = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
 
 function setStatus(t, j) { statusEl.className = 'alert py-2 alert-' + j; statusEl.textContent = t; }
-function perbarui() { btn.disabled = !(modelSiap && kameraSiap && sesiId && !selesai); }
+function perbarui() { btn.disabled = !(modelSiap && kameraSiap && sesiId && !selesai && !sibuk); }
+const tunggu = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- Ukuran wajah untuk liveness (dihitung dari 68 titik landmark) ----
+function jarakTitik(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function earMata(e) { return (jarakTitik(e[1], e[5]) + jarakTitik(e[2], e[4])) / (2 * jarakTitik(e[0], e[3])); }
+function rasioMata(p) { return (earMata(p.slice(36, 42)) + earMata(p.slice(42, 48))) / 2; }   // kecil = mata menutup
+function rasioHidung(p) { return (p[30].x - p[0].x) / (p[16].x - p[0].x); }                    // 0,5 = menghadap depan
 
 async function cariSesi() {
     const r = await fetch('<?= site_url('api/sesi/aktif') ?>');
@@ -94,6 +105,7 @@ async function mulaiKamera() {
 }
 
 async function kotak() {
+    if (sibuk) { requestAnimationFrame(kotak); return; }   // jangan rebutan prosesor saat tantangan
     const ctx = overlay.getContext('2d');
     const semua = await faceapi.detectAllFaces(video, opsi);
     ctx.clearRect(0, 0, overlay.width, overlay.height);
@@ -103,21 +115,50 @@ async function kotak() {
     requestAnimationFrame(kotak);
 }
 
+// Menjalankan tantangan liveness dari server; mengembalikan deret [[rasioMata, rasioHidung], ...] atau null bila gagal
+async function jalankanTantangan() {
+    const t = await (await fetch('<?= site_url('api/liveness/tantangan') ?>')).json();
+    if (!t.ok) { setStatus('Gagal mengambil tantangan.', 'danger'); return null; }
+    if (!t.wajib) return [];                       // liveness dimatikan di server (mode uji)
+
+    tantanganEl.classList.remove('d-none');
+    tantanganEl.textContent = t.teks;
+    const seri = [];
+    const mulai = performance.now();
+    while (performance.now() - mulai < DURASI_TANTANGAN_MS) {
+        const sisa = Math.ceil((DURASI_TANTANGAN_MS - (performance.now() - mulai)) / 1000);
+        setStatus('Ikuti perintah di atas... ' + sisa + ' detik', 'primary');
+        const r = await faceapi.detectSingleFace(video, opsi).withFaceLandmarks();
+        if (r) {
+            const p = r.landmarks.positions;
+            seri.push([rasioMata(p), rasioHidung(p)]);
+        }
+    }
+    tantanganEl.classList.add('d-none');
+    return seri.slice(-300);
+}
+
 btn.addEventListener('click', async () => {
     const kode = kodeEl.value.replace(/\D/g, '');
     if (kode.length !== 6) { setStatus('Kode sesi harus 6 digit.', 'warning'); return; }
 
-    btn.disabled = true;
-    setStatus('Memproses wajah...', 'secondary');
-    const hasil = await faceapi.detectAllFaces(video, opsi).withFaceLandmarks().withFaceDescriptors();
-    if (hasil.length === 0) { setStatus('Wajah tidak terdeteksi. Hadap kamera.', 'warning'); perbarui(); return; }
-    if (hasil.length > 1)  { setStatus('Terdeteksi ' + hasil.length + ' wajah. Harus hanya satu wajah.', 'warning'); perbarui(); return; }
-
+    sibuk = true; perbarui();
     try {
+        const seri = await jalankanTantangan();
+        if (seri === null) { sibuk = false; perbarui(); return; }
+
+        setStatus('Hadap lurus ke kamera dan tahan...', 'secondary');
+        await tunggu(1200);
+
+        const hasil = await faceapi.detectAllFaces(video, opsi).withFaceLandmarks().withFaceDescriptors();
+        if (hasil.length === 0) { setStatus('Wajah tidak terdeteksi. Hadap kamera lalu ulangi.', 'warning'); sibuk = false; perbarui(); return; }
+        if (hasil.length > 1)  { setStatus('Terdeteksi ' + hasil.length + ' wajah. Harus hanya satu wajah.', 'warning'); sibuk = false; perbarui(); return; }
+
+        setStatus('Mengirim ke server...', 'secondary');
         const res = await fetch('<?= site_url('api/presensi') ?>', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-            body: JSON.stringify({ sesi_id: sesiId, kode: kode, descriptor: Array.from(hasil[0].descriptor) }),
+            body: JSON.stringify({ sesi_id: sesiId, kode: kode, descriptor: Array.from(hasil[0].descriptor), liveness: seri }),
         });
         const d = await res.json();
         if (d.csrf) csrf = d.csrf;
@@ -127,11 +168,14 @@ btn.addEventListener('click', async () => {
             info.className = 'alert alert-success py-2';
             info.textContent = 'Anda tercatat: ' + d.status + '.';
             video.srcObject?.getTracks().forEach(t => t.stop());
-            return;
+        } else {
+            setStatus(d.msg || 'Gagal.', d.arahkan_dosen ? 'danger' : 'warning');
+            if (d.arahkan_dosen) selesai = true;
         }
-        setStatus(d.msg || 'Gagal.', d.arahkan_dosen ? 'danger' : 'warning');
-        if (d.arahkan_dosen) { selesai = true; }
-    } catch (e) { setStatus('Gagal mengirim: ' + e.message, 'danger'); }
+    } catch (e) {
+        setStatus('Gagal: ' + e.message, 'danger');
+    }
+    sibuk = false;
     perbarui();
 });
 

@@ -4,11 +4,12 @@ namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
 use App\Libraries\Descriptor;
+use App\Libraries\Liveness as LivenessLib;
 use App\Libraries\SesiService;
 
 /**
- * POST /api/presensi - terima id sesi, kode sesi, dan descriptor wajah.
- * Pencocokan wajah DIHITUNG DI SERVER; browser hanya mengirim 128 angka.
+ * POST /api/presensi - terima id sesi, kode sesi, descriptor wajah, dan data liveness.
+ * Pencocokan wajah dan pemeriksaan liveness DIHITUNG DI SERVER.
  */
 class Presensi extends BaseController
 {
@@ -69,6 +70,14 @@ class Presensi extends BaseController
             return $this->json(['ok' => false, 'msg' => 'Kode sesi salah atau sudah berganti.'], 422);
         }
 
+        // P1 - Liveness: tantangan acak (kedip/toleh), pola diperiksa di server
+        if (\App\Controllers\Api\Liveness::wajib()) {
+            $live = LivenessLib::periksa(session(), $in['liveness'] ?? null);
+            if ($live !== true) {
+                return $this->gagal($mhs['id'], $sesi['id'], null, $live);
+            }
+        }
+
         if ($desc === null) {
             return $this->json(['ok' => false, 'msg' => 'Data wajah tidak valid.'], 422);
         }
@@ -89,17 +98,7 @@ class Presensi extends BaseController
         $jarak = round($jarak, 4);
 
         if ($jarak >= self::BATAS_JARAK) {
-            $this->catat($mhs['id'], $sesi['id'], 'tidak_cocok', $jarak);
-            $gagal = $db->table('log_percobaan')
-                ->where('mahasiswa_id', $mhs['id'])->where('sesi_id', $sesi['id'])
-                ->where('hasil', 'tidak_cocok')->countAllResults();
-
-            if ($gagal >= self::BATAS_GAGAL) {
-                return $this->json(['ok' => false, 'arahkan_dosen' => true,
-                    'msg' => 'Wajah tidak cocok ' . $gagal . ' kali. Silakan menemui dosen untuk presensi manual.'], 422);
-            }
-            return $this->json(['ok' => false,
-                'msg' => 'Wajah tidak cocok. Sisa percobaan: ' . (self::BATAS_GAGAL - $gagal) . '.'], 422);
+            return $this->gagal($mhs['id'], $sesi['id'], $jarak, 'Wajah tidak cocok.');
         }
 
         $terlambat = (time() - strtotime($sesi['dibuka'])) > self::MENIT_TERLAMBAT * 60;
@@ -121,6 +120,23 @@ class Presensi extends BaseController
 
         return $this->json(['ok' => true, 'status' => $status, 'jarak' => $jarak,
             'msg' => 'Presensi berhasil: ' . $status . '.']);
+    }
+
+    /** Catat percobaan gagal; setelah 3 kali gagal pada sesi ini arahkan mahasiswa ke dosen. */
+    private function gagal(int $mhsId, int $sesiId, ?float $jarak, string $pesan)
+    {
+        $db = db_connect();
+        $this->catat($mhsId, $sesiId, 'tidak_cocok', $jarak);
+        $gagal = $db->table('log_percobaan')
+            ->where('mahasiswa_id', $mhsId)->where('sesi_id', $sesiId)
+            ->where('hasil', 'tidak_cocok')->countAllResults();
+
+        if ($gagal >= self::BATAS_GAGAL) {
+            return $this->json(['ok' => false, 'arahkan_dosen' => true,
+                'msg' => 'Gagal ' . $gagal . ' kali. Silakan menemui dosen untuk presensi manual.'], 422);
+        }
+        return $this->json(['ok' => false,
+            'msg' => $pesan . ' Sisa percobaan: ' . (self::BATAS_GAGAL - $gagal) . '.'], 422);
     }
 
     private function catat(int $mhsId, int $sesiId, string $hasil, ?float $jarak): void

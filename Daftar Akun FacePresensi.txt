@@ -1,0 +1,50 @@
+DAFTAR AKUN FACEPRESENSI (akun uji)
+====================================
+
+Alamat lokal : http://localhost:8080   (jalankan dulu: php spark serve di folder proyek)
+Folder proyek: C:\xampp\htdocs\facepresensi
+GitHub       : https://github.com/Clairevoyne/facepresensi
+
+
+AKUN LOGIN
+----------
+Peran                          Username     Password
+-----------------------------  -----------  ----------
+Admin akademik                 admin        admin123
+Dosen 1 (kelas TK-3A, TK-3B)   dosen1       dosen123
+Dosen 2 (kelas TI-3A, TI-3B)   dosen2       dosen123
+Kaprodi (read-only)            kaprodi1     kaprodi123
+Mahasiswa (akunmu, wajah       2024001      mhs123
+  terdaftar di sini)
+
+Catatan:
+- dosen2 baru ada setelah menjalankan: php spark db:seed DataContohSeeder
+- Mahasiswa dummy dari seeder data contoh: username = NIM, password = NIM (sama).
+  NIM-nya berurutan mulai 2024200 (2024200, 2024201, dst).
+  Daftar lengkap: login admin > Master data > Mahasiswa.
+- Mahasiswa hasil impor CSV: password awal = NIM (kecuali kolom password diisi).
+- Kalau kamu mengubah password lewat Master data, daftar di atas tidak berlaku lagi untuk akun itu.
+
+
+DATABASE
+--------
+Database   : facepresensi
+User MySQL : root
+Password   : (kosong)
+phpMyAdmin : http://localhost/phpmyadmin
+
+
+PERINTAH YANG SERING DIPAKAI (di folder proyek)
+-----------------------------------------------
+php spark serve                       jalankan aplikasi
+php spark db:seed AkunUjiSeeder       isi akun uji (sekali saja)
+php spark db:seed DataAjarSeeder      isi mata kuliah dan jadwal (sekali saja)
+php spark db:seed DataContohSeeder    isi data contoh 40 mahasiswa (sekali saja)
+git add .
+git commit -m "pesan"
+git push
+
+
+PENTING
+-------
+Ini hanya akun uji untuk demo dan README. Jangan pakai password ini untuk akun sungguhan.
