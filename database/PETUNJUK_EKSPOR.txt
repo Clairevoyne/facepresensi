@@ -1,0 +1,12 @@
+Ekspor database untuk dikumpulkan (jalankan di folder proyek):
+
+  C:\xampp\mysql\bin\mysqldump -u root --routines facepresensi > database\facepresensi_contoh.sql
+
+File itu berisi struktur 13 tabel + data contoh. Dosen bisa mengimpornya dengan:
+
+  mysql -u root -p < database\facepresensi_contoh.sql
+  (atau phpMyAdmin > Import)
+
+Catatan: dump di atas tidak membuat database baru. Kalau ingin otomatis, tambahkan opsi --databases:
+
+  C:\xampp\mysql\bin\mysqldump -u root --databases facepresensi > database\facepresensi_contoh.sql
