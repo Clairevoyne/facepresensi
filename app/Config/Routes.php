@@ -49,6 +49,12 @@ $routes->get('izin', 'Izin::kelola', ['filter' => 'auth:dosen']);
 $routes->post('izin/(:num)/(setujui|tolak)', 'Izin::proses/$1/$2', ['filter' => 'auth:dosen']);
 $routes->get('izin/bukti/(:num)', 'Izin::bukti/$1', ['filter' => 'auth:admin,dosen,mahasiswa']);
 
+// F08/F11 - rekap kehadiran dan ekspor
+$routes->get('rekap', 'Rekap::index', ['filter' => 'auth:admin,dosen,kaprodi']);
+$routes->get('rekap/(:num)', 'Rekap::detail/$1', ['filter' => 'auth:admin,dosen,kaprodi']);
+$routes->get('rekap/(:num)/csv', 'Rekap::csv/$1', ['filter' => 'auth:admin,dosen,kaprodi']);
+$routes->get('riwayat', 'Rekap::riwayat', ['filter' => 'auth:mahasiswa']);
+
 // F05 - halaman presensi (mahasiswa)
 $routes->get('presensi', 'Presensi::index', ['filter' => 'auth:mahasiswa']);
 
