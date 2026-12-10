@@ -72,6 +72,7 @@
             <div class="col-6 col-md-3"><a class="card text-decoration-none" href="<?= site_url('izin') ?>"><div class="card-body">Pengajuan izin / sakit</div></a></div>
         <?php endif; ?>
         <div class="col-6 col-md-3"><a class="card text-decoration-none" href="<?= site_url('rekap') ?>"><div class="card-body">Rekap kehadiran</div></a></div>
+        <div class="col-6 col-md-3"><a class="card text-decoration-none" href="<?= site_url('laporan') ?>"><div class="card-body">Laporan &amp; ekspor</div></a></div>
     </div>
 
     <div class="row g-3 mb-4">

@@ -1,0 +1,15 @@
+F11 - ekspor Excel dan PDF
+
+1) Aktifkan ekstensi PHP yang dibutuhkan PhpSpreadsheet (sekali saja):
+   XAMPP Control Panel > Apache > Config > PHP (php.ini), cari dan hapus tanda ; di depan:
+       extension=gd
+       extension=zip
+   Simpan, lalu Stop dan Start Apache. Tutup terminal lama, buka yang baru.
+   Cek: php -m | findstr /i "gd zip"   (harus muncul gd dan zip)
+
+2) Pasang pustaka (butuh internet):
+       cd C:\xampp\htdocs\facepresensi
+       composer require phpoffice/phpspreadsheet dompdf/dompdf
+
+3) Salin folder app dari zip ke proyek (Replace), lalu commit
+   (termasuk composer.json dan composer.lock yang berubah).

@@ -55,6 +55,11 @@ $routes->get('rekap/(:num)', 'Rekap::detail/$1', ['filter' => 'auth:admin,dosen,
 $routes->get('rekap/(:num)/csv', 'Rekap::csv/$1', ['filter' => 'auth:admin,dosen,kaprodi']);
 $routes->get('riwayat', 'Rekap::riwayat', ['filter' => 'auth:mahasiswa']);
 
+// F11 - laporan dan ekspor Excel/PDF
+$routes->get('laporan', 'Laporan::index', ['filter' => 'auth:admin,dosen,kaprodi']);
+$routes->get('laporan/excel', 'Laporan::excel', ['filter' => 'auth:admin,dosen,kaprodi']);
+$routes->get('laporan/pdf', 'Laporan::pdf', ['filter' => 'auth:admin,dosen,kaprodi']);
+
 // F05 - halaman presensi (mahasiswa)
 $routes->get('presensi', 'Presensi::index', ['filter' => 'auth:mahasiswa']);
 
