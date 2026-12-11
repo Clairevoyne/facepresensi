@@ -1,69 +1,172 @@
-# CodeIgniter 4 Application Starter
+# FacePresensi
 
-## What is CodeIgniter?
+Sistem presensi kuliah berbasis pengenalan wajah untuk Program Studi D3 Teknik Komputer.
+Proyek Akhir Mata Kuliah Pemrograman Web.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+Mahasiswa melakukan presensi lewat browser (ponsel atau laptop): memasukkan kode sesi 6 digit dari dosen,
+membuktikan dirinya hidup (berkedip atau menoleh), lalu wajahnya dicocokkan **di server** dengan data
+yang didaftarkan sebelumnya. Lokasi GPS juga diperiksa agar presensi hanya sah dari area kampus.
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## Fitur
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+| Kode | Fitur | Keterangan |
+|---|---|---|
+| F01 | Login dan hak akses per peran | Admin, dosen, kaprodi, mahasiswa; halaman dijaga filter peran |
+| F02 | Master data | CRUD prodi, kelas, mata kuliah, dosen, mahasiswa, jadwal; impor mahasiswa dari CSV |
+| F03 | Pendaftaran wajah | 5 sampel, persetujuan (consent) tercatat, disetujui admin, bisa daftar ulang dan hapus data sendiri |
+| F04 | Sesi presensi | Dosen membuka/menutup sesi, kode 6 digit berganti tiap 60 detik, batas waktu otomatis |
+| F05 | Presensi wajah | Pencocokan jarak Euclidean di server (ambang 0,5), tolak bila 0 atau lebih dari 1 wajah |
+| F06 | Koreksi manual | Dosen mengubah status dengan alasan wajib, tercatat di tabel `log_koreksi` |
+| F07 | Izin / sakit | Mahasiswa mengunggah bukti (PDF/JPG, maks 2 MB), dosen menyetujui atau menolak |
+| F08 | Rekap | Per pertemuan dan per mata kuliah, persentase tiap mahasiswa |
+| F09 | Peringatan | Alert bila kehadiran suatu mata kuliah di bawah 75% |
+| F10 | Dashboard | Sesi berlangsung, hadir hari ini, grafik kehadiran 8 minggu |
+| F11 | Laporan | Per kelas/prodi/periode; ekspor Excel (.xlsx) dan PDF format daftar hadir; CSV di halaman rekap |
+| F12 | Keamanan presensi | Rate limit 5 percobaan/menit, 3 kali gagal diarahkan ke dosen, semua percobaan dicatat di `log_percobaan` |
+| P1 | Liveness detection | Tantangan acak dari server (kedip atau toleh), pola diperiksa di server |
+| P2 | Geofencing | Presensi ditolak bila lokasi GPS lebih dari radius (bawaan 100 m) dari kampus; jarak dihitung di server (Haversine) |
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+## Teknologi
 
-## Installation & updates
+- Backend: PHP 8.2, CodeIgniter 4.7, MySQL/MariaDB
+- Frontend: HTML, Bootstrap 5.3, JavaScript, Chart.js 4.4
+- Pengenalan wajah: face-api.js (`@vladmandic/face-api` 1.7.13), model dimuat dari CDN jsDelivr
+- Ekspor: PhpSpreadsheet (Excel), Dompdf (PDF)
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+## Cara menjalankan (lokal, XAMPP)
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+Prasyarat: PHP 8.1+ dengan ekstensi `intl`, `gd`, `zip`, `mbstring`; Composer; MySQL.
+Aktifkan ekstensi dengan menghapus tanda `;` di depannya pada `php.ini`.
 
-## Setup
+```
+git clone https://github.com/Clairevoyne/facepresensi.git
+cd facepresensi
+composer install
+```
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+1. Salin `env` menjadi `.env`, lalu isi:
+   ```
+   CI_ENVIRONMENT = development
+   database.default.hostname = localhost
+   database.default.database = facepresensi
+   database.default.username = root
+   database.default.password =
+   database.default.DBDriver = MySQLi
+   ```
+2. Buat database dan tabel. Pilih salah satu:
+   - Struktur saja: impor `database/schema.sql`, lalu `sql/migrasi_f06.sql`.
+   - Struktur beserta data contoh (40 mahasiswa, 4 kelas, 8 pertemuan): impor `database/facepresensi_contoh.sql`.
+3. Bila memakai struktur saja, isi data awal (urutan ini, masing-masing sekali):
+   ```
+   php spark db:seed AkunUjiSeeder
+   php spark db:seed DataAjarSeeder
+   php spark db:seed DataContohSeeder
+   ```
+4. Jalankan: `php spark serve`, lalu buka `http://localhost:8080`.
 
-## Important Change with index.php
+Kamera dan GPS di browser hanya berfungsi di `localhost` atau alamat **HTTPS**.
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+### Pengaturan opsional di `.env`
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+```
+presensi.liveness = true          # false untuk mematikan tantangan kedip/toleh (hanya untuk uji)
+presensi.geofence = true          # aktifkan pembatasan lokasi
+presensi.kampus_lat = -6.200000
+presensi.kampus_lng = 106.816666
+presensi.radius_m = 100
+```
 
-**Please** read the user guide for a better explanation of how CI4 works!
+## Akun uji
 
-## Repository Management
+| Peran | Username | Password |
+|---|---|---|
+| Admin akademik | `admin` | `admin123` |
+| Dosen (TK-3A, TK-3B) | `dosen1` | `dosen123` |
+| Dosen (TI-3A, TI-3B) | `dosen2` | `dosen123` |
+| Kaprodi | `kaprodi1` | `kaprodi123` |
+| Mahasiswa | `2024001` | `mhs123` |
+| Mahasiswa dummy | NIM (mulai `2024200`) | sama dengan NIM |
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+Akun-akun ini hanya untuk demo dan penilaian.
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+## Alur demo singkat
 
-## Server Requirements
+1. Mahasiswa: **Daftar wajah** (centang persetujuan, ambil 5 sampel). Admin: **Persetujuan wajah**, klik Setujui.
+2. Dosen: **Sesi presensi**, **Buka pertemuan**; layar menampilkan kode 6 digit.
+3. Mahasiswa: **Presensi**, isi kode, ikuti perintah kedip/toleh, hadap lurus. Status muncul di layar dosen secara langsung.
+4. Dosen: **Tutup sesi** (yang belum presensi otomatis Alpa), koreksi manual bila perlu, lihat **Rekap** dan **Laporan**.
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+## Dokumentasi API
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+Semua endpoint membutuhkan login (sesi cookie). Permintaan POST menyertakan header `X-CSRF-TOKEN`;
+setiap respons JSON POST memuat `csrf` berisi token baru untuk permintaan berikutnya.
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+| Metode | Endpoint | Peran | Fungsi |
+|---|---|---|---|
+| POST | `/api/wajah/daftar` | mahasiswa | Kirim pendaftaran wajah |
+| GET | `/api/sesi/aktif` | mahasiswa | Sesi terbuka untuk kelas sendiri |
+| GET | `/api/sesi/{id}/kode` | dosen pengampu | Kode sesi saat ini dan sisa detik |
+| GET | `/api/sesi/{id}/rekap` | dosen pengampu | Daftar hadir waktu nyata |
+| GET | `/api/presensi/konfig` | mahasiswa | Fitur keamanan yang aktif (liveness, geofence) |
+| GET | `/api/liveness/tantangan` | mahasiswa | Tantangan acak: `kedip` atau `toleh` |
+| POST | `/api/presensi` | mahasiswa | Kirim presensi |
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+**POST `/api/wajah/daftar`**
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+```json
+{ "consent": true, "descriptors": [[128 angka], [128 angka], [128 angka], [128 angka], [128 angka]] }
+```
+Sukses: `{ "ok": true, "msg": "...", "csrf": "..." }`. Gagal: `422` dengan `msg` (format salah, sampel tidak konsisten, tanpa consent).
+
+**POST `/api/presensi`**
+
+```json
+{
+  "sesi_id": 12,
+  "kode": "154306",
+  "descriptor": [128 angka],
+  "liveness": [[0.31, 0.50], [0.29, 0.51], "..."],
+  "lokasi": { "lat": -6.2, "lng": 106.8, "akurasi": 12 }
+}
+```
+- `liveness`: deret `[rasio_mata, rasio_hidung]` selama tantangan; `lokasi` hanya diperlukan bila geofencing aktif.
+- Sukses (`200`): `{ "ok": true, "status": "Hadir" | "Terlambat", "jarak": 0.31, "msg": "..." }`
+- Gagal: `422` (kode salah, liveness gagal, wajah tidak cocok, di luar radius), `409` (sesi tutup atau sudah tercatat),
+  `403` (wajah belum disetujui), `429` (rate limit). Setelah 3 kali gagal pada satu sesi, respons memuat `"arahkan_dosen": true`.
+
+## Keamanan
+
+- Password disimpan dengan `password_hash()`; ID sesi diganti setelah login.
+- Query memakai Query Builder / parameter terikat (bebas SQL injection); keluaran view di-escape (`esc()`).
+- Perlindungan CSRF untuk semua form dan permintaan POST.
+- Akses halaman dan API dibatasi per peran oleh `AuthFilter`; dosen hanya melihat sesinya sendiri.
+- Pencocokan wajah, pemeriksaan liveness, dan jarak lokasi **semuanya dihitung di server**; browser hanya mengirim angka.
+- Foto wajah **tidak disimpan**, hanya descriptor 128 angka. Consent dicatat (`consent_at`) dan mahasiswa dapat menghapus data wajahnya sendiri.
+- Berkas bukti izin disimpan di luar folder publik dengan nama acak, dan hanya bisa dibuka pemilik, dosen pengampu, atau admin.
+- Rate limit 5 percobaan per menit per akun; setiap percobaan (cocok, tidak cocok, kode salah, sesi tutup) dicatat beserta IP.
+
+## Keputusan desain
+
+- Wajah dianggap cocok bila jarak Euclidean terkecil terhadap 5 sampel tersimpan **kurang dari 0,5**.
+- Status **Terlambat**: presensi lebih dari 15 menit setelah dosen membuka sesi.
+- **Persentase kehadiran** = (Hadir + Terlambat) dibagi jumlah sesi yang sudah ditutup. Izin dan Sakit tidak dihitung hadir.
+- Kode sesi diturunkan dari rahasia per sesi dengan HMAC per 60 detik; kode menit sebelumnya masih diterima untuk toleransi mengetik.
+- Geofencing menolak GPS dengan akurasi lebih kasar dari 150 m.
+
+## Keterbatasan
+
+- Liveness dan lokasi dikirim dari browser sehingga pada akhirnya dapat dipalsukan oleh pihak yang menguasai perangkatnya.
+  Fitur ini mencegah foto, layar, dan titip absen pada pemakaian wajar, bukan pertahanan penuh.
+- Impor mahasiswa mendukung CSV (dari Excel: Save As CSV); impor langsung `.xlsx` belum ada.
+- Model pengenalan wajah dimuat dari CDN sehingga butuh internet saat halaman dibuka.
+- Belum tersedia URL publik HTTPS; aplikasi dijalankan lokal.
+- Uji akurasi wajah (FAR/FRR) dan pengujian otomatis belum dikerjakan.
+
+## Pembagian tugas
+
+> Isi sesuai kelompok. (Dikerjakan secara individu oleh: _nama, NIM_.)
+
+## Catatan penggunaan AI
+
+> Sesuaikan dengan keadaan sebenarnya. Contoh: pengerjaan dibantu asisten AI Claude (Anthropic) untuk menyusun kode,
+> skema basis data, dan dokumentasi; seluruh kode dijalankan, diuji, dan disesuaikan oleh penulis di lingkungan lokal.

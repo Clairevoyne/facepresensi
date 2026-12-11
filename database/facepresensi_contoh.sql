@@ -267,7 +267,7 @@ CREATE TABLE `presensi` (
   CONSTRAINT `presensi_ibfk_1` FOREIGN KEY (`sesi_id`) REFERENCES `sesi_presensi` (`id`) ON DELETE CASCADE,
   CONSTRAINT `presensi_ibfk_2` FOREIGN KEY (`mahasiswa_id`) REFERENCES `mahasiswa` (`id`) ON DELETE CASCADE,
   CONSTRAINT `presensi_ibfk_3` FOREIGN KEY (`dikoreksi_oleh`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=324 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=321 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -404,4 +404,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-11  2:51:19
+-- Dump completed on 2026-12-11 16:27:37
