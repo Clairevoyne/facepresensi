@@ -65,6 +65,18 @@ function earMata(e) { return (jarakTitik(e[1], e[5]) + jarakTitik(e[2], e[4])) /
 function rasioMata(p) { return (earMata(p.slice(36, 42)) + earMata(p.slice(42, 48))) / 2; }   // kecil = mata menutup
 function rasioHidung(p) { return (p[30].x - p[0].x) / (p[16].x - p[0].x); }                    // 0,5 = menghadap depan
 
+// P2: ambil lokasi GPS perangkat (butuh izin lokasi; HTTPS atau localhost)
+function ambilLokasi() {
+    return new Promise(resolve => {
+        if (!navigator.geolocation) { resolve(null); return; }
+        navigator.geolocation.getCurrentPosition(
+            p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, akurasi: p.coords.accuracy }),
+            () => resolve(null),
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    });
+}
+
 async function cariSesi() {
     const r = await fetch('<?= site_url('api/sesi/aktif') ?>');
     const d = await r.json();
@@ -144,6 +156,14 @@ btn.addEventListener('click', async () => {
 
     sibuk = true; perbarui();
     try {
+        const konfig = await (await fetch('<?= site_url('api/presensi/konfig') ?>')).json();
+        let lokasi = null;
+        if (konfig.geofence) {
+            setStatus('Mengambil lokasi GPS... izinkan akses lokasi bila diminta.', 'secondary');
+            lokasi = await ambilLokasi();
+            if (!lokasi) { setStatus('Lokasi tidak bisa diambil. Aktifkan GPS/lokasi dan izinkan akses di browser.', 'warning'); sibuk = false; perbarui(); return; }
+        }
+
         const seri = await jalankanTantangan();
         if (seri === null) { sibuk = false; perbarui(); return; }
 
@@ -158,7 +178,7 @@ btn.addEventListener('click', async () => {
         const res = await fetch('<?= site_url('api/presensi') ?>', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-            body: JSON.stringify({ sesi_id: sesiId, kode: kode, descriptor: Array.from(hasil[0].descriptor), liveness: seri }),
+            body: JSON.stringify({ sesi_id: sesiId, kode: kode, descriptor: Array.from(hasil[0].descriptor), liveness: seri, lokasi: lokasi }),
         });
         const d = await res.json();
         if (d.csrf) csrf = d.csrf;

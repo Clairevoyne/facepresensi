@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
 use App\Libraries\Descriptor;
+use App\Libraries\Geofence;
 use App\Libraries\Liveness as LivenessLib;
 use App\Libraries\SesiService;
 
@@ -68,6 +69,14 @@ class Presensi extends BaseController
         if (! SesiService::kodeValid($sesi['kode_rahasia'], $kode)) {
             $this->catat($mhs['id'], $sesi['id'], 'kode_salah', null);
             return $this->json(['ok' => false, 'msg' => 'Kode sesi salah atau sudah berganti.'], 422);
+        }
+
+        // P2 - Geofencing: lokasi GPS harus dalam radius kampus (dihitung di server)
+        if (Geofence::aktif()) {
+            $cekLokasi = Geofence::periksa($in['lokasi'] ?? null);
+            if ($cekLokasi !== true) {
+                return $this->gagal($mhs['id'], $sesi['id'], null, $cekLokasi);
+            }
         }
 
         // P1 - Liveness: tantangan acak (kedip/toleh), pola diperiksa di server
