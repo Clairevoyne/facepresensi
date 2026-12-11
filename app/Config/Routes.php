@@ -60,6 +60,9 @@ $routes->get('laporan', 'Laporan::index', ['filter' => 'auth:admin,dosen,kaprodi
 $routes->get('laporan/excel', 'Laporan::excel', ['filter' => 'auth:admin,dosen,kaprodi']);
 $routes->get('laporan/pdf', 'Laporan::pdf', ['filter' => 'auth:admin,dosen,kaprodi']);
 
+// Uji akurasi wajah (untuk laporan; aktif hanya bila presensi.uji_akurasi = true di .env)
+$routes->get('uji-akurasi', 'UjiAkurasi::index', ['filter' => 'auth:mahasiswa']);
+
 // F05 - halaman presensi (mahasiswa)
 $routes->get('presensi', 'Presensi::index', ['filter' => 'auth:mahasiswa']);
 
@@ -70,6 +73,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('sesi/(:num)/kode', 'Sesi::kode/$1', ['filter' => 'auth:dosen']);
     $routes->get('sesi/(:num)/rekap', 'Sesi::rekap/$1', ['filter' => 'auth:dosen']);
     $routes->post('presensi', 'Presensi::kirim', ['filter' => 'auth:mahasiswa']);
+    $routes->post('uji/bandingkan', 'Uji::bandingkan', ['filter' => 'auth:mahasiswa']);
     $routes->get('liveness/tantangan', 'Liveness::tantangan', ['filter' => 'auth:mahasiswa']);   // P1
     $routes->get('presensi/konfig', 'Konfig::presensi', ['filter' => 'auth:mahasiswa']);          // P1/P2
 });
