@@ -167,10 +167,24 @@ btn.addEventListener('click', async () => {
         const seri = await jalankanTantangan();
         if (seri === null) { sibuk = false; perbarui(); return; }
 
-        setStatus('Hadap lurus ke kamera dan tahan...', 'secondary');
-        await tunggu(1200);
+        setStatus('Hadap lurus ke kamera, mata terbuka, dan tahan...', 'secondary');
+        await tunggu(800);
 
-        const hasil = await faceapi.detectAllFaces(video, opsi).withFaceLandmarks().withFaceDescriptors();
+        // Ambil descriptor hanya saat wajah benar-benar lurus (hidung di tengah, mata terbuka).
+        // Setelah menoleh/berkedip wajah belum tentu lurus, dan itu membuat jarak membesar.
+        let hasil = [];
+        const batas = performance.now() + 6000;
+        while (performance.now() < batas) {
+            const cek = await faceapi.detectAllFaces(video, opsi).withFaceLandmarks().withFaceDescriptors();
+            if (cek.length > 1) { hasil = cek; break; }
+            if (cek.length === 1) {
+                const p = cek[0].landmarks.positions;
+                const lurus = Math.abs(rasioHidung(p) - 0.5) <= 0.06;
+                hasil = cek;
+                if (lurus) break;
+            }
+            await tunggu(150);
+        }
         if (hasil.length === 0) { setStatus('Wajah tidak terdeteksi. Hadap kamera lalu ulangi.', 'warning'); sibuk = false; perbarui(); return; }
         if (hasil.length > 1)  { setStatus('Terdeteksi ' + hasil.length + ' wajah. Harus hanya satu wajah.', 'warning'); sibuk = false; perbarui(); return; }
 
