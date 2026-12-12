@@ -112,6 +112,29 @@ INSERT INTO `kelas` VALUES (1,1,'TK-3A',2024),(2,1,'TK-3B',2024),(3,2,'TI-3A',20
 UNLOCK TABLES;
 
 --
+-- Table structure for table `log_koreksi`
+--
+
+DROP TABLE IF EXISTS `log_koreksi`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `log_koreksi` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `presensi_id` int(10) unsigned NOT NULL,
+  `status_lama` varchar(10) DEFAULT NULL,
+  `status_baru` enum('Hadir','Terlambat','Izin','Sakit','Alpa') NOT NULL,
+  `alasan` varchar(255) NOT NULL,
+  `oleh` int(10) unsigned DEFAULT NULL,
+  `waktu` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_presensi` (`presensi_id`),
+  KEY `oleh` (`oleh`),
+  CONSTRAINT `log_koreksi_ibfk_1` FOREIGN KEY (`presensi_id`) REFERENCES `presensi` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `log_koreksi_ibfk_2` FOREIGN KEY (`oleh`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `log_percobaan`
 --
 
@@ -293,7 +316,7 @@ CREATE TABLE `prodi` (
 
 LOCK TABLES `prodi` WRITE;
 /*!40000 ALTER TABLE `prodi` DISABLE KEYS */;
-INSERT INTO `prodi` VALUES (2,'D3 Teknik Informatika'),(1,'D3 Teknik Komputer'),(3,'TRPL');
+INSERT INTO `prodi` VALUES (2,'D3 Teknik Informatika'),(1,'D3 Teknik Komputer');
 /*!40000 ALTER TABLE `prodi` ENABLE KEYS */;
 UNLOCK TABLES;
 

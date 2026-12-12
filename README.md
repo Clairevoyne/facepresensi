@@ -54,7 +54,7 @@ composer install
    database.default.DBDriver = MySQLi
    ```
 2. Buat database dan tabel. Pilih salah satu:
-   - Struktur saja: impor `database/schema.sql`, lalu `sql/migrasi_f06.sql`.
+   - Struktur saja: impor `database/schema.sql` (sudah termasuk tabel `log_koreksi`; `sql/migrasi_f06.sql` hanya untuk database lama yang dibuat sebelum F06).
    - Struktur beserta data contoh (40 mahasiswa, 4 kelas, 8 pertemuan): impor `database/facepresensi_contoh.sql`.
 3. Bila memakai struktur saja, isi data awal (urutan ini, masing-masing sekali):
    ```
@@ -159,14 +159,27 @@ Sukses: `{ "ok": true, "msg": "...", "csrf": "..." }`. Gagal: `422` dengan `msg`
   Fitur ini mencegah foto, layar, dan titip absen pada pemakaian wajar, bukan pertahanan penuh.
 - Impor mahasiswa mendukung CSV (dari Excel: Save As CSV); impor langsung `.xlsx` belum ada.
 - Model pengenalan wajah dimuat dari CDN sehingga butuh internet saat halaman dibuka.
-- Belum tersedia URL publik HTTPS; aplikasi dijalankan lokal.
-- Uji akurasi wajah (FAR/FRR) dan pengujian otomatis belum dikerjakan.
+- Pengujian otomatis (unit test) belum dikerjakan; pengujian dilakukan manual (lihat laporan).
+- Uji akurasi awal (21 percobaan sah, 10 percobaan palsu, kondisi cahaya normal) pada ambang 0,5 menghasilkan
+  FRR 0% dan FAR 80%: wajah milik pemilik akun selalu diterima, tetapi sebagian besar wajah orang lain juga lolos.
+  Jarak wajah palsu (rata-rata 0,46) berdekatan dengan jarak wajah sah (rata-rata 0,32). Hasil ini berasal dari sampel
+  kecil dan sedikit orang, sehingga perlu diuji ulang lebih luas. Ambang dapat diturunkan (misalnya 0,4) untuk menekan
+  FAR dengan risiko FRR naik. Karena itu pencocokan wajah dipadukan dengan kode sesi, liveness, dan geofencing.
+- URL publik HTTPS: _isi setelah deploy_.
 
 ## Pembagian tugas
 
-> Isi sesuai kelompok. (Dikerjakan secara individu oleh: _nama, NIM_.)
+| Anggota | Bagian | Cakupan |
+| --- | --- | --- |
+| Tiur (NIM: _isi_) | Proses bisnis dan pengujian | Alur presensi, aturan bisnis, pengujian black-box, laporan |
+| Reva (NIM: _isi_) | Basis data | Perancangan tabel dan relasi, skema SQL, data contoh |
+| Dhito / Yandhito Siagian (NIM: _isi_) | Backend | CodeIgniter, API, pencocokan wajah di server, liveness, geofencing |
+
+Seluruh anggota mengerjakan, menguji, dan mampu menjelaskan keseluruhan aplikasi pada sesi tanya-jawab.
 
 ## Catatan penggunaan AI
 
-> Sesuaikan dengan keadaan sebenarnya. Contoh: pengerjaan dibantu asisten AI Claude (Anthropic) untuk menyusun kode,
-> skema basis data, dan dokumentasi; seluruh kode dijalankan, diuji, dan disesuaikan oleh penulis di lingkungan lokal.
+Pengerjaan dibantu asisten AI Claude (Anthropic) untuk menyusun rancangan, kode program, skema basis data, dan
+dokumentasi, serta membantu menelusuri kesalahan. Seluruh kode dijalankan dan diuji di lingkungan lokal
+(XAMPP, PHP 8.2), hasil uji akurasi diambil dari percobaan nyata, dan kode disesuaikan oleh anggota kelompok.
+Setiap anggota bertanggung jawab menjelaskan kode tersebut.
