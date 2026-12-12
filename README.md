@@ -171,9 +171,9 @@ Sukses: `{ "ok": true, "msg": "...", "csrf": "..." }`. Gagal: `422` dengan `msg`
 
 | Anggota | Bagian | Cakupan |
 | --- | --- | --- |
-| Tiur (NIM: _isi_) | Proses bisnis dan pengujian | Alur presensi, aturan bisnis, pengujian black-box, laporan |
-| Reva (NIM: _isi_) | Basis data | Perancangan tabel dan relasi, skema SQL, data contoh |
-| Dhito / Yandhito Siagian (NIM: _isi_) | Backend | CodeIgniter, API, pencocokan wajah di server, liveness, geofencing |
+| MASTIUR SIBURIAN| Proses bisnis dan pengujian | Alur presensi, aturan bisnis, pengujian black-box, laporan |
+| REVALIN SITOMPUL| Basis data | Perancangan tabel dan relasi, skema SQL, data contoh |
+| YANDHITO SIAGIAN| Backend | CodeIgniter, API, pencocokan wajah di server, liveness, geofencing |
 
 Seluruh anggota mengerjakan, menguji, dan mampu menjelaskan keseluruhan aplikasi pada sesi tanya-jawab.
 
